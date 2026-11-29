@@ -84,7 +84,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ children, compo
   // Caller-supplied components win (they are spread last below), so a surface
   // that renders its own references - the chat's numbered citations - keeps
   // doing exactly that.
-  const referenceLink = createCompactReferenceLinkComponent(onReferenceClick)
+  const referenceLink = createCompactReferenceLinkComponent(onReferenceClick, { targetBlank: false })
 
   return (
     <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none break-words prose-headings:font-semibold prose-a:text-primary prose-a:break-all prose-code:before:content-none prose-code:after:content-none prose-pre:p-0 prose-pre:bg-transparent prose-p:mb-4 prose-p:leading-7 prose-li:mb-2">
