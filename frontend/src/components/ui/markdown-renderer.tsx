@@ -44,6 +44,9 @@ import { memo } from 'react'
 import type {ExtraProps} from 'react-markdown'
 import type {ComponentProps, ElementType} from 'react'
 
+import { remarkCitations } from '@/lib/utils/remark-citations'
+import { createCompactReferenceLinkComponent, type ReferenceType } from '@/lib/utils/source-references'
+
 const LANGUAGES = {
   bash, c, cpp, csharp, css, diff, docker, go, java, javascript, json, jsx,
   kotlin, markdown, markup, php, python, r, ruby, rust, sql, swift, tsx,
@@ -57,20 +60,39 @@ type Components = {
   [Key in Extract<ElementType, string>]?: ElementType<ComponentProps<Key> & ExtraProps>
 }
 
+export interface MarkdownRendererProps {
+  children: React.ReactNode
+  components?: Components
+  /**
+   * Called when a `[source:id]` / `[note:id]` / `[source_insight:id]` citation
+   * is clicked. Without it, citations still render (as a non-clickable marker)
+   * because the markdown itself is rewritten by `remarkCitations`.
+   */
+  onReferenceClick?: (type: ReferenceType, id: string) => void
+}
+
+const NO_COMPONENTS: Components = {}
+
 // Memoized: each render parses the whole Markdown string again, which takes
 // seconds for a long source. Parents such as the source chat page re-render on
 // every chat state change while the text stays the same.
-export const MarkdownRenderer = memo(function MarkdownRenderer({ children, components = {}}: { children: React.ReactNode , components?: Components }) {
+export const MarkdownRenderer = memo(function MarkdownRenderer({ children, components = NO_COMPONENTS, onReferenceClick }: MarkdownRendererProps) {
 
   const { getEffectiveTheme } = useThemeStore()
   const isDark = getEffectiveTheme() === 'dark'
 
+  // Caller-supplied components win (they are spread last below), so a surface
+  // that renders its own references - the chat's numbered citations - keeps
+  // doing exactly that.
+  const referenceLink = createCompactReferenceLinkComponent(onReferenceClick)
+
   return (
     <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none break-words prose-headings:font-semibold prose-a:text-primary prose-a:break-all prose-code:before:content-none prose-code:after:content-none prose-pre:p-0 prose-pre:bg-transparent prose-p:mb-4 prose-p:leading-7 prose-li:mb-2">
         <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkMath]}
+          remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkMath, remarkCitations]}
           rehypePlugins={[[rehypeKatex, KATEX_OPTIONS]]}
           components={{...{
+            a: referenceLink,
             p: ({ children }) => <p className="mb-4">{children}</p>,
             h1: ({ children }) => <h1 className="mb-4 mt-6">{children}</h1>,
             h2: ({ children }) => <h2 className="mb-3 mt-5">{children}</h2>,
